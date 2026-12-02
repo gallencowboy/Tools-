@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odds Map Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics desk — the finding first, figures plain, caveats in full.
+   IDEA: a survey map of your money's possible futures; outcome bands are contour lines, the goal is a magenta route.
+   PICTURE: a big fan chart of thousands of simulated portfolio paths, contours in sea blues, median in contour brown.
+   COLOUR and TYPE: land #fbfbf2, sea #bfe3ee, contour brown #a8551b, ink #13242e, route magenta #d6127e; Overpass 800 + Overpass.
+   LAYOUT: controls in a legend panel at left, map fills the right; verdict, scenarios, strategies, stocks, assumptions below. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3edf0);--sea:light-dark(#bfe3ee,#173b4d);--sea2:light-dark(#8cc9dc,#22566e);--brown:light-dark(#a8551b,#e8955a);--mag:light-dark(#d6127e,#ff5cad);--mute:light-dark(#4f6470,#9bb2bc);--line:light-dark(#d9dccb,#23404f);--panel:light-dark(#ffffff,#112836)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{max-width:70ch;margin:.3em 0 .8em}small,.note{font-size:13px;color:var(--mute)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.sea{background:var(--sea)}
+.top{display:grid;grid-template-columns:340px minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.legend{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:4px;min-height:44px;padding:8px 10px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{flex:1;width:auto;cursor:pointer}
+.tabs button[aria-pressed=true],.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{margin-top:16px;font-weight:800;cursor:pointer}
+.big{font-size:clamp(44px,7vw,84px);font-weight:800;line-height:1;color:var(--mag);white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:18px 0}
+.kpis div{background:var(--bg);padding:12px 14px}.kpis b{display:block;font-size:24px;white-space:nowrap}.kpis span{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.sm{min-height:240px}
+svg text{font:13px Overpass,sans-serif;fill:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:8px}.key i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:middle}
+.verdict{font-size:clamp(19px,2.2vw,24px);line-height:1.4;max-width:62ch}
+.verdict strong{color:var(--brown)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}th{font-size:13px;color:var(--mute);font-weight:600}
+td input{min-height:36px;padding:4px 6px;width:5.5em;text-align:right;font-size:15px}
+tr.best td{font-weight:800}
+pre,.scroll{overflow-x:auto}
+ul{padding-left:1.2em;max-width:70ch}li{margin:.35em 0}
+a{color:var(--mag)}
+.ai{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;white-space:pre-wrap;min-height:60px;max-width:75ch}
+.warn{color:var(--mag);font-weight:600}
+@media(max-width:900px){.top,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){#fan path.b{transition:opacity .4s}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band"><div class="wrap top">
+ <form class="legend" id="f">
+  <h1>Your odds of reaching the goal</h1>
+  <p class="note">Monte Carlo simulator for a Roth IRA. Prices as of Dec 1, 2026.</p>
+  <label for="mix">Portfolio idea</label>
+  <select id="mix"></select>
+  <div class="row2">
+   <div><label for="s0">Starting balance</label><input id="s0" type="number" inputmode="decimal" min="0" step="100" value="6000"></div>
+   <div><label for="c">Per month</label><input id="c" type="number" inputmode="decimal" min="0" step="25" value="250"></div>
+  </div>
+  <div class="row2">
+   <div><label for="goal">Goal</label><input id="goal" type="number" inputmode="decimal" min="0" step="1000" value="50000"></div>
+   <div><label for="strat">Strategy</label><select id="strat"><option value="dca">Monthly</option><option value="dip">Buy dip</option><option value="stop">Stop-loss</option></select></div>
+  </div>
+  <label id="hl">Time horizon</label>
+  <div class="tabs" role="group" aria-labelledby="hl" id="hz">
+   <button type="button" data-m="6">6 months</button><button type="button" data-m="24" aria-pressed="true">2 years</button><button type="button" data-m="120">10 years</button>
+  </div>
+  <label for="n">Simulations</label>
+  <select id="n"><option value="2000">2,000 (fast)</option><option value="5000" selected>5,000</option><option value="10000">10,000 (slow)</option></select>
+  <button class="go" id="go" type="submit">Run all outcomes</button>
+  <p class="note" id="romsg"></p>
+ </form>
+ <div>
+  <div class="big" id="pgoal">…</div>
+  <p id="psub" style="font-size:18px;margin-top:6px">chance of reaching the goal</p>
+  <div class="fig" id="fanbox"><svg id="fan" role="img" aria-label="Fan chart of simulated portfolio values over time"></svg></div>
+  <div class="key"><span><i style="background:var(--sea2)"></i>Middle 50% of outcomes</span><span><i style="background:var(--sea)"></i>90% of outcomes</span><span><i style="background:var(--brown);height:3px"></i>Median (most likely)</span><span><i style="background:var(--mag);height:3px"></i>Goal</span><span><i style="border-top:2px dotted var(--ink);height:0"></i>Cash you put in</span></div>
+ </div>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+ <h2>The most likely answer</h2>
+ <p class="verdict" id="verdict">Running the simulation…</p>
+ <div class="kpis" id="kpis"></div>
+ <p class="note">"Median" means half of the simulated futures end above this number and half below. It's the best single guess, not a promise.</p>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+ <div>
+  <h2>Five market scenarios, weighted</h2>
+  <p>Each simulated path is assigned one of these scenarios for its first 12–24 months, then returns to normal growth. You can edit the probabilities. The defaults are my judgment for Dec 2026, a time of rates above 5% and a volatile AI trade. Weighted together, they average out close to a normal market, so they don't secretly lean bullish or bearish.</p>
+  <div class="scroll"><table class="stack" id="regT"><thead><tr><th>Scenario</th><th>Prob. %</th><th>Median end</th><th>Hit goal</th><th>Lose money</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="psum"></p>
+ </div>
+ <div>
+  <h3>Where the simulated paths end</h3>
+  <div class="fig sm"><svg id="hist" role="img" aria-label="Histogram of ending balances"></svg></div>
+  <p class="note">Each bar counts simulated futures ending in that dollar range. The magenta line is your goal.</p>
+ </div>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+ <h2>Strategy test: same money, same markets</h2>
+ <p>Every strategy below runs on the exact same simulated market paths, so the comparison is fair.</p>
+ <div class="scroll"><table class="stack" id="stT"><thead><tr><th>Strategy</th><th>Median end</th><th>Bad case (10th)</th><th>Good case (90th)</th><th>Hit goal</th><th>Lose money</th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Buy the dip: monthly cash waits until the portfolio is 10% below its peak. Stop-loss: sell everything after a 25% drop, then buy back 3 months later. Cash earns about 4.2% a year.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Single-stock price ranges</h2>
+ <div class="row2" style="max-width:420px"><div><label for="tk">Ticker</label><select id="tk"></select></div><div><label>&nbsp;</label><button type="button" id="tkgo">Simulate price</button></div></div>
+ <div class="scroll" style="margin-top:14px"><table class="stack" id="coneT"><thead><tr><th>When</th><th>Bad case (10th)</th><th>Median</th><th>Good case (90th)</th><th>Above today</th><th>Doubles</th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Why can the median fall even when the expected return is positive? With high volatility, a few huge winners pull the average up while the typical path loses ground. This is called volatility drag. A 50% drop needs a 100% gain to get back to even.</p>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+ <h2>Assumptions and prices (edit any cell)</h2>
+ <p>Web pages here can't fetch live quotes; the browser blocks it. Prices are the latest closes I found on Dec 2, 2026. Paste today's prices from your brokerage before you run. Expected return, volatility and beta are my estimates, not facts. "AI" (0–1) is how strongly a stock reacts to the AI boom and bust scenarios. Weights are for the "Custom" portfolio.</p>
+ <div class="scroll"><table id="asT"><thead><tr><th>Asset</th><th>Price</th><th>Exp. return %</th><th>Volatility %</th><th>Beta</th><th>AI 0–1</th><th>Custom wt %</th><th>Price source</th></tr></thead><tbody></tbody></table></div>
+ <p><button type="button" id="reset" style="width:auto;margin-top:12px">Reset to Dec 1 data</button></p>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+ <div>
+  <h2>How people are using Claude to invest</h2>
+  <ul>
+   <li><b>As a research layer.</b> Investors paste 10-K sections and earnings calls into Claude to summarize risks and compare companies.</li>
+   <li><b>Connected to brokerages.</b> Robinhood and at least 10 other brokers or platforms let AI agents analyze and trade in separate, walled-off accounts.</li>
+   <li><b>Copy portfolios.</b> One Claude-run portfolio drew about $27M from copiers after a 19% gain. A one-month 87% return by a Claude trading agent made headlines. Both are single cases, not typical results.</li>
+   <li><b>Wide adoption.</b> In an eToro survey, 41% of US retail traders said they use AI, or would, to pick or adjust holdings.</li>
+   <li><b>Best use:</b> stress-testing ideas, like this page does. The research consistently warns that AI doesn't remove behavioral risk, such as chasing hype, overconcentrating or panic-selling.</li>
+  </ul>
+  <p class="note">Sources: <a href="https://www.financemagnates.com/forex/retail-investors-put-27-million-into-claude-trading-portfolio-after-19-gain/">Finance Magnates</a>, <a href="https://www.webull.com/blog/300-How-AI-Tools-Like-Claude-Are-Changing-Stock-Trading-Research-in-2026">Webull</a>, <a href="https://www.entrepreneur.com/business-news/people-are-using-ai-agents-to-manage-their-investments-without-lifting-a-finger-is-it-safe">Entrepreneur</a>, <a href="https://cbk.bschool.cuhk.edu.hk/how-retail-investors-use-genai-to-navigate-stock-markets/">CUHK Business School</a></p>
+ </div>
+ <div>
+  <h2>Ask Claude to review this run</h2>
+  <p>Sends your inputs and the simulation results to Claude for a plain-English critique. Claude has no live market data here.</p>
+  <button type="button" id="ask" class="go" style="width:auto" disabled>Ask Claude</button>
+  <div class="ai" id="aiout" aria-live="polite"><span class="note">Available when this page is opened in Claude.</span></div>
+ </div>
+</div></section>
+
+<section class="band sea"><div class="wrap"><p class="note">This is an educational simulator, not investment advice. Simulations repeat the assumptions you give them. Real markets can do things no model includes. Roth IRA contribution limit for 2026: $7,500 (under 50), or about $625 a month. Contributions can be withdrawn tax- and penalty-free. Earnings generally can't be until age 59½ and 5 years.</p></div></section>
+
+<script>
+{
+const DEF=[
+ {t:'SPCX',n:'SpaceX (incl. Starlink)',p:137.92,mu:12,s:60,b:1.3,ai:.3,w:40,src:'Investing.com, Dec 1'},
+ {t:'NVDA',n:'Nvidia',p:156.67,mu:15,s:50,b:1.8,ai:1,w:20,src:'Yahoo Finance, Dec 1 close'},
+ {t:'PLTR',n:'Palantir',p:168.39,mu:11,s:62,b:1.8,ai:1,w:15,src:'Macrotrends, Nov 30'},
+ {t:'AVGO',n:'Broadcom',p:341.86,mu:13,s:42,b:1.5,ai:1,w:15,src:'Motley Fool, Dec 1 close'},
+ {t:'MSFT',n:'Microsoft',p:496.49,mu:10,s:25,b:1.1,ai:.7,w:10,src:'Benzinga, wk of Nov 23'},
+ {t:'GOOGL',n:'Alphabet',p:298,mu:10,s:30,b:1.1,ai:.7,w:0,src:'≈ Dec 1, sources differ'},
+ {t:'META',n:'Meta',p:647.97,mu:11,s:34,b:1.3,ai:.7,w:0,src:'Meta IR, Dec 1 close'},
+ {t:'TSM',n:'TSMC',p:353,mu:12,s:38,b:1.4,ai:.9,w:0,src:'Benzinga, wk of Nov 23'},
+ {t:'AMD',n:'AMD',p:406.03,mu:12,s:52,b:1.8,ai:1,w:0,src:'Nov 26 report'},
+ {t:'QQQ',n:'Nasdaq-100 ETF',p:680,mu:10,s:22,b:1.2,ai:.5,w:0,src:'≈ Nov 13 quote'},
+ {t:'SPY',n:'S&P 500 ETF',p:738,mu:8,s:16,b:1,ai:.25,w:0,src:'Est. from S&P 7,404 on Dec 1'},
+ {t:'CASH',n:'T-bills / cash',p:1,mu:4.2,s:.5,b:0,ai:0,w:0,src:'Approx. yield'}];
+const MIX=[
+ {n:'My idea: SpaceX + AI',w:{SPCX:40,NVDA:20,PLTR:15,AVGO:15,MSFT:10}},
+ {n:'All-in SpaceX',w:{SPCX:100}},
+ {n:'AI basket (8 stocks)',w:{NVDA:12.5,AVGO:12.5,MSFT:12.5,GOOGL:12.5,META:12.5,TSM:12.5,AMD:12.5,PLTR:12.5}},
+ {n:'Core + satellite',w:{SPY:60,QQQ:20,SPCX:10,NVDA:10}},
+ {n:'S&P 500 only',w:{SPY:100}},
+ {n:'Cash / T-bills',w:{CASH:100}},
+ {n:'Custom (weights below)',w:null}];
+const REG=[
+ {n:'AI boom keeps going',p:20,M:.22,A:.20,v:.9},
+ {n:'Normal growth',p:40,M:.10,A:0,v:1},
+ {n:'Sideways, high rates',p:20,M:.02,A:-.05,v:1.1},
+ {n:'Recession / bear market',p:13,M:-.15,A:-.10,v:1.5},
+ {n:'AI bubble crash',p:7,M:.08,A:0,v:1.4,shock:true}];
+let A=JSON.parse(JSON.stringify(DEF)),months=24,last=null,sampleFn=null;
+try{const s=JSON.parse(localStorage.getItem('oddsmap')||'null');if(s){if(s.A&&s.A.length===DEF.length)A=s.A;for(const k of['s0','c','goal'])if(s[k]!=null)document.getElementById(k).value=s[k];if(s.months)months=s.months;if(s.reg)s.reg.forEach((p,i)=>{if(REG[i])REG[i].p=p})}}catch(e){}
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v).toLocaleString('en-US');
+const pct=v=>(v*100<1&&v>0?'<1':Math.round(v*100))+'%';
+$('mix').innerHTML=MIX.map((m,i)=>`<option value="${i}">${esc(m.n)}</option>`).join('');
+$('tk').innerHTML=A.filter(a=>a.t!=='CASH').map(a=>`<option>${a.t}</option>`).join('');
+const num=(id)=>Math.max(0,+$(id).value||0);
+function weights(){const m=MIX[+$('mix').value];const w=A.map(a=>m.w?(m.w[a.t]||0):+a.w||0);const s=w.reduce((x,y)=>x+y,0)||1;return w.map(x=>x/s)}
+function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function sim(P,T,w,seed){
+ const R=rng(seed);let sp=null;const g=()=>{if(sp!==null){const v=sp;sp=null;return v}let u=R()||1e-9,v=R();const r=Math.sqrt(-2*Math.log(u));sp=r*Math.sin(6.283185307*v);return r*Math.cos(6.283185307*v)};
+ const z=()=>g()*(R()<.1?2:1)/1.1402;
+ const tot=REG.reduce((s,r)=>s+Math.max(0,+r.p||0),0)||1,cum=[];let acc=0;REG.forEach(r=>{acc+=Math.max(0,+r.p||0)/tot;cum.push(acc)});
+ const idx=A.map((a,i)=>i).filter(i=>w[i]>0||A[i].t==='SPY'),spy=A.findIndex(a=>a.t==='SPY');
+ const rp=new Float32Array(P*T),rs=new Float32Array(P*T),reg=new Uint8Array(P);
+ for(let p=0;p<P;p++){const u=R();let k=cum.findIndex(c=>u<=c);if(k<0)k=1;reg[p]=k;const dur=12+Math.floor(R()*13),sh=Math.floor(R()*12);
+  for(let t=0;t<T;t++){const r=REG[t<dur?k:1],zm=z();let port=0,sret=0;
+   for(const i of idx){const a=A[i],s=a.s/100*r.v,sys=a.b*.16*r.v,id=Math.sqrt(Math.max(s*s-sys*sys,0)),dr=a.mu/100+a.b*(r.M-.08)+a.ai*r.A;
+    let lr=(dr-s*s/2)/12+(sys*zm+id*z())/3.4641;
+    if(r.shock&&t===sh&&t<dur)lr+=Math.log(Math.max(.15,1-.25*a.b-.35*a.ai));
+    const ret=Math.exp(lr)-1;port+=w[i]*ret;if(i===spy)sret=ret}
+   rp[p*T+t]=port;rs[p*T+t]=sret}}
+ return{rp,rs,reg,P,T}}
+const RC=Math.pow(1.042,1/12)-1;
+function strat(kind,S,r,s0,c,keep){const{P,T}=S,fin=new Float64Array(P),path=keep?new Float32Array(P*(T+1)):null;
+ for(let p=0;p<P;p++){let inv=s0,cash=0,I=1,pk=1,out=-1;if(path)path[p*(T+1)]=s0;
+  for(let t=0;t<T;t++){const x=kind==='cash'?RC:r[p*T+t];
+   if(kind==='dip'){inv*=1+x;cash*=1+RC;I*=1+x;pk=Math.max(pk,I);cash+=c;if(I/pk<=.9){inv+=cash;cash=0}}
+   else if(kind==='stop'){I*=1+x;pk=Math.max(pk,I);if(out>=0){inv*=1+RC;if(t>=out){out=-1;pk=I}}else{inv*=1+x;if(I/pk<=.75)out=t+3}inv+=c}
+   else{inv=inv*(1+x)+c}
+   if(path)path[p*(T+1)+t+1]=inv+cash}
+  fin[p]=inv+cash}
+ return{fin,path}}
+const q=(sorted,f)=>sorted[Math.min(sorted.length-1,Math.max(0,Math.floor(f*(sorted.length-1))))];
+function stats(fin,goal,put){const s=Float64Array.from(fin).sort();let g=0,l=0;for(const v of fin){if(v>=goal)g++;if(v<put)l++}return{p10:q(s,.1),p50:q(s,.5),p90:q(s,.9),g:g/fin.length,l:l/fin.length,s}}
+function needMonthly(S,s0,goal){const{P,T,rp}=S,Aa=new Float64Array(P),B=new Float64Array(P);
+ for(let p=0;p<P;p++){let a=1,b=0;for(let t=0;t<T;t++){const x=1+rp[p*T+t];a*=x;b=b*x+1}Aa[p]=a;B[p]=b}
+ let lo=0,hi=50000;for(let it=0;it<40;it++){const m=(lo+hi)/2,v=new Float64Array(P);for(let p=0;p<P;p++)v[p]=s0*Aa[p]+m*B[p];v.sort();if(q(v,.5)>=goal)hi=m;else lo=m}return hi}
+function needRate(s0,c,goal,T){let lo=-.9,hi=20;for(let i=0;i<80;i++){const r=(lo+hi)/2,m=Math.pow(1+r,1/12)-1;let v=s0;for(let t=0;t<T;t++)v=v*(1+m)+c;v>=goal?hi=r:lo=r}return hi}
+function axisDate(m){const d=new Date(2026,11,1);d.setMonth(d.getMonth()+m);return d.toLocaleDateString('en-US',{month:'short',year:'numeric'})}
+function drawFan(){const svg=$('fan');if(!last)return;const W=svg.clientWidth,H=svg.clientHeight,{bands,T,goal,s0,c}=last;
+ const L=W<520?44:64,R=12,Tp=12,B=28,maxY=Math.max(...bands[4],goal*1.08)*1.02,x=m=>L+(W-L-R)*m/T,y=v=>Tp+(H-Tp-B)*(1-v/maxY);
+ const area=(lo,hi)=>'M'+hi.map((v,m)=>x(m).toFixed(1)+','+y(v).toFixed(1)).join('L')+'L'+lo.map((v,m)=>[m,v]).reverse().map(([m,v])=>x(m).toFixed(1)+','+y(v).toFixed(1)).join('L')+'Z';
+ const line=a=>'M'+a.map((v,m)=>x(m).toFixed(1)+','+y(v).toFixed(1)).join('L');
+ let h='';const nt=W<520?3:5;for(let i=0;i<=nt;i++){const v=maxY*i/nt;h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${money(v).replace(',000','k').replace(/,\d{3}$/,'k')}</text>`}
+ const xt=T<=6?[0,2,4,6]:T<=24?[0,6,12,18,24]:[0,24,48,72,96,120];xt.forEach((m,i)=>{if(W<520&&i%2)return;h+=`<text x="${x(m)}" y="${H-8}" text-anchor="${m===0?'start':m===T?'end':'middle'}">${axisDate(m)}</text>`});
+ h+=`<path class="b" d="${area(bands[0],bands[4])}" fill="var(--sea)"/><path class="b" d="${area(bands[1],bands[3])}" fill="var(--sea2)"/>`;
+ h+=`<path d="${line(Array.from({length:T+1},(_,m)=>s0+c*m))}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 4"/>`;
+ h+=`<path d="${line(bands[2])}" fill="none" stroke="var(--brown)" stroke-width="3"/>`;
+ h+=`<line x1="${L}" x2="${W-R}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--mag)" stroke-width="2.5" stroke-dasharray="8 5"/><text x="${W-R}" y="${y(goal)-6}" text-anchor="end" style="fill:var(--mag);font-weight:800">Goal ${money(goal)}</text>`;
+ h+=`<text x="${x(T)-4}" y="${Math.min(y(bands[2][T])-8,H-B-4)}" text-anchor="end" style="fill:var(--brown);font-weight:800">${money(bands[2][T])}</text>`;
+ svg.innerHTML=h}
+function drawHist(){const svg=$('hist');if(!last)return;const W=svg.clientWidth,H=svg.clientHeight,s=last.st.s,lo=q(s,.01),hi=Math.max(q(s,.97),last.goal*1.05),n=W<520?18:30,bw=(hi-lo)/n,cnt=new Array(n).fill(0);
+ for(const v of s){const i=Math.floor((v-lo)/bw);if(i>=0&&i<n)cnt[i]++}const mx=Math.max(...cnt)||1,B=24,x=v=>(v-lo)/(hi-lo)*W;
+ let h=cnt.map((c,i)=>`<rect x="${(i*W/n+1).toFixed(1)}" width="${(W/n-2).toFixed(1)}" y="${(H-B-(H-B-10)*c/mx).toFixed(1)}" height="${((H-B-10)*c/mx).toFixed(1)}" fill="${lo+(i+.5)*bw>=last.goal?'var(--mag)':'var(--sea2)'}"/>`).join('');
+ h+=`<line x1="${x(last.goal)}" x2="${x(last.goal)}" y1="0" y2="${H-B}" stroke="var(--mag)" stroke-width="2"/>`;
+ h+=`<text x="2" y="${H-6}">${money(lo)}</text><text x="${W-2}" y="${H-6}" text-anchor="end">${money(hi)}+</text>`;svg.innerHTML=h}
+const ro=new ResizeObserver(()=>{drawFan();drawHist()});ro.observe($('fanbox'));ro.observe($('hist'));
+function renderTables(){$('asT').querySelector('tbody').innerHTML=A.map((a,i)=>`<tr><td><b>${esc(a.t)}</b> <small>${esc(a.n)}</small></td>${['p','mu','s','b','ai','w'].map(k=>`<td><input data-i="${i}" data-k="${k}" type="number" step="any" value="${esc(a[k])}" aria-label="${esc(a.t)} ${k}"></td>`).join('')}<td style="text-align:left"><small>${esc(a.src)}</small></td></tr>`).join('');
+ $('regT').querySelector('tbody').innerHTML=REG.map((r,i)=>`<tr><td>${esc(r.n)}</td><td><input data-r="${i}" type="number" min="0" step="1" value="${esc(r.p)}" aria-label="${esc(r.n)} probability"></td><td id="rm${i}">–</td><td id="rg${i}">–</td><td id="rl${i}">–</td></tr>`).join('')}
+function save(){try{localStorage.setItem('oddsmap',JSON.stringify({A,s0:$('s0').value,c:$('c').value,goal:$('goal').value,months,reg:REG.map(r=>r.p)}))}catch(e){}}
+function run(){const P=+$('n').value,T=months,s0=num('s0'),c=num('c'),goal=num('goal'),w=weights(),put=s0+c*T;
+ $('go').textContent='Running…';$('go').disabled=true;
+ setTimeout(()=>{const S=sim(P,T,w,12345);const kind=$('strat').value,main=strat(kind,S,S.rp,s0,c,true),st=stats(main.fin,goal,put);
+  const bands=[.05,.25,.5,.75,.95].map(()=>new Array(T+1)),col=new Float64Array(P);
+  for(let m=0;m<=T;m++){for(let p=0;p<P;p++)col[p]=main.path[p*(T+1)+m];col.sort();[.05,.25,.5,.75,.95].forEach((f,j)=>bands[j][m]=q(col,f))}
+  const rows=[['Buy every month','dca',S.rp],['Buy the dip','dip',S.rp],['Stop-loss 25%','stop',S.rp],['Same plan, 100% S&P 500','dca',S.rs],['Same plan, 100% cash','cash',S.rp]].map(([n,k,r])=>({n,...stats(strat(k,S,r,s0,c).fin,goal,put)}));
+  const reg=REG.map((_,i)=>{const f=[];for(let p=0;p<P;p++)if(S.reg[p]===i)f.push(main.fin[p]);return f.length?{share:f.length/P,...stats(f,goal,put)}:null});
+  const need=needMonthly(S,s0,goal),rate=needRate(s0,c,goal,T);
+  last={bands,T,goal,s0,c,st,rows,reg,need,rate,put,kind,P};draw();save();$('go').textContent='Run all outcomes';$('go').disabled=false},30)}
+function draw(){const{st,T,goal,put,rows,reg,need,rate,P}=last,mixN=MIX[+$('mix').value].n,end=axisDate(T);
+ $('pgoal').textContent=pct(st.g);$('psub').textContent=`chance of reaching ${money(goal)} by ${end} with "${mixN}" (${P.toLocaleString()} simulated futures)`;
+ $('kpis').innerHTML=[[money(st.p50),'Most likely (median)'],[money(st.p10),'Bad case, 1 in 10'],[money(st.p90),'Good case, 1 in 10'],[money(put),'Cash you put in'],[pct(st.l),'Chance of losing money']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+ const top=reg.map((r,i)=>({r,i})).filter(o=>o.r).sort((a,b)=>b.r.share-a.r.share)[0];
+ const roth=need>625?` That's more than the Roth IRA allows (about <strong>$625/month</strong>), so at the Roth limit the goal depends mostly on luck.`:'';
+ $('verdict').innerHTML=`Most likely result: <strong>${money(st.p50)}</strong> by ${end}, from ${money(put)} put in. The odds of reaching ${money(goal)} are <strong>${pct(st.g)}</strong>, and the odds of ending with less than you put in are <strong>${pct(st.l)}</strong>. Reaching the goal on schedule would take <strong>${rate>10?'over 1,000%':Math.round(rate*100)+'%'} a year</strong>. To get even odds with this mix, you'd need about <strong>${money(need)}/month</strong>.${roth} The most common scenario is "${esc(REG[top.i].n)}".`;
+ reg.forEach((r,i)=>{$('rm'+i).textContent=r?money(r.p50):'–';$('rg'+i).textContent=r?pct(r.g):'–';$('rl'+i).textContent=r?pct(r.l):'–'});
+ const tot=REG.reduce((s,r)=>s+(+r.p||0),0);$('psum').textContent=tot===100?'Probabilities add to 100%.':`Probabilities add to ${tot}%; they are rescaled to 100%.`;
+ const best=Math.max(...rows.map(r=>r.p50));$('stT').querySelector('tbody').innerHTML=rows.map(r=>`<tr class="${r.p50===best?'best':''}"><td>${esc(r.n)}</td><td>${money(r.p50)}</td><td>${money(r.p10)}</td><td>${money(r.p90)}</td><td>${pct(r.g)}</td><td>${pct(r.l)}</td></tr>`).join('');
+ $('romsg').innerHTML=num('c')*12>7500?'<span class="warn">Above the $7,500 Roth IRA yearly limit.</span>':'';
+ drawFan();drawHist()}
+function cone(){const t=$('tk').value,i=A.findIndex(a=>a.t===t),w=A.map((_,j)=>j===i?1:0),S=sim(3000,120,w,777),P=3000,p0=+A[i].p||1;
+ $('coneT').querySelector('tbody').innerHTML=[[6,'6 months'],[24,'2 years'],[120,'10 years']].map(([m,n])=>{const v=new Float64Array(P);for(let p=0;p<P;p++){let x=1;for(let k=0;k<m;k++)x*=1+S.rp[p*120+k];v[p]=x}const up=v.filter(x=>x>1).length/P,dbl=v.filter(x=>x>=2).length/P;v.sort();
+  return`<tr><td>${n} <small>(${axisDate(m)})</small></td><td>$${(q(v,.1)*p0).toFixed(2)}</td><td><b>$${(q(v,.5)*p0).toFixed(2)}</b></td><td>$${(q(v,.9)*p0).toFixed(2)}</td><td>${pct(up)}</td><td>${pct(dbl)}</td></tr>`}).join('')}
+$('f').addEventListener('submit',e=>{e.preventDefault();run()});
+$('hz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;months=+b.dataset.m;[...$('hz').children].forEach(x=>x.setAttribute('aria-pressed',x===b));run()});
+['mix','strat','n'].forEach(id=>$(id).addEventListener('change',run));
+$('asT').addEventListener('change',e=>{const d=e.target.dataset;if(d.k){A[+d.i][d.k]=+e.target.value;if(d.k==='w')$('mix').value=MIX.length-1;save();cone()}});
+$('regT').addEventListener('change',e=>{const d=e.target.dataset;if(d.r!=null){REG[+d.r].p=Math.max(0,+e.target.value||0);run()}});
+$('reset').addEventListener('click',()=>{A=JSON.parse(JSON.stringify(DEF));renderTables();save();run();cone()});
+$('tkgo').addEventListener('click',cone);$('tk').addEventListener('change',cone);
+[...$('hz').children].forEach(x=>x.setAttribute('aria-pressed',+x.dataset.m===months));
+renderTables();run();cone();
+$('ask').addEventListener('click',async()=>{if(!sampleFn||!last)return;const out=$('aiout');out.textContent='Thinking…';$('ask').disabled=true;
+ const w=weights(),mix=A.map((a,i)=>w[i]>0?`${a.t} ${Math.round(w[i]*100)}% (price ${a.p}, exp ret ${a.mu}%, vol ${a.s}%)`:'').filter(Boolean).join('; ');
+ const msg=`You are reviewing a Monte Carlo simulation a retail investor ran for a Roth IRA. You have no live market data; work only from what is given. Be candid and specific, plain English, under 230 words, no bullet longer than two lines. Do not tell them to buy or sell a specific security; discuss risk, concentration, assumptions, the goal's realism, and 2-3 concrete things they could change. Mention that this is not financial advice once, briefly.
+Inputs: start $${num('s0')}, $${num('c')}/month, goal $${num('goal')} in ${last.T} months, strategy ${last.kind}. Portfolio: ${mix}.
+Scenario weights: ${REG.map(r=>r.n+' '+r.p+'%').join(', ')}.
+Results: median end ${money(last.st.p50)}, 10th pct ${money(last.st.p10)}, 90th pct ${money(last.st.p90)}, P(goal) ${pct(last.st.g)}, P(loss) ${pct(last.st.l)}, required annual return ${Math.round(last.rate*100)}%, monthly needed for 50% odds ${money(last.need)}. Roth limit about $625/month.
+Strategy comparison: ${last.rows.map(r=>`${r.n}: median ${money(r.p50)}, P(goal) ${pct(r.g)}, P(loss) ${pct(r.l)}`).join(' | ')}.`;
+ try{await sampleFn(msg,{onText:({text})=>{out.textContent=text},cache:false})}catch(err){out.textContent=err&&err.code==='rate_limited'?'Too many requests. Try again in a minute.':'Claude could not answer right now.'}
+ $('ask').disabled=false});
+(async()=>{try{if(!window.claude||!window.claude.use)return;const s=await window.claude.use('sample');if(s){sampleFn=s;$('ask').disabled=false;$('aiout').textContent='Press "Ask Claude" for a review of the current run.'}}catch(e){}})();
+}
+</script>
+</body></html>
