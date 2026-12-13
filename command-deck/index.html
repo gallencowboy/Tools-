@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business command deck</title>
+<meta name="claude:search" content="A cheat sheet of the twenty most useful Claude Code slash commands for an investing and property-research business, grouped by job. Each card shows the command, when to use it and a ready example with a Copy button; a search box and category chips filter the list, and favourites can be starred. Navy reference card style, like a pocket quick-reference or command palette.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&family=Red+Hat+Mono:wght@500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--mute:#a9b3d6;--blue:#3b4fd8;--teal:#4fc1c6;--sun:#f7e463;--red:#e8452c}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{padding-top:clamp(24px,4vw,48px);padding-bottom:12px}
+h1{font:800 clamp(32px,6vw,52px)/1.05 "Red Hat Display",system-ui,sans-serif;margin:0 0 10px}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input{font:16px "Red Hat Text",sans-serif;width:100%;min-height:46px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:10px}
+input:focus,button:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
+main{padding-top:20px;padding-bottom:48px}
+section{margin-bottom:28px}
+h2{font:800 22px/1.2 "Red Hat Display",sans-serif;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+h2 i{width:14px;height:14px;border-radius:3px;flex:none}
+.sub{color:var(--mute);margin:0 0 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cmd{font:500 18px "Red Hat Mono",ui-monospace,monospace;color:var(--sun);overflow-wrap:anywhere}
+.num{font:600 13px "Red Hat Text",sans-serif;color:var(--mute)}
+.when{margin:0}
+.ex{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:6px 6px 6px 12px}
+.ex code{font:500 14px "Red Hat Mono",ui-monospace,monospace;flex:1;overflow-wrap:anywhere;color:var(--ink)}
+.copy{min-height:40px;padding:6px 12px;font-size:14px;flex:none}
+.star{min-height:40px;min-width:44px;padding:4px 10px;border:0;font-size:20px;line-height:1;color:var(--mute)}
+.star[aria-pressed=true]{color:var(--sun)}
+.note{color:var(--mute);font-size:14px;margin:0}
+.tip{border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--mute);font-size:15px}
+.tip b{color:var(--ink)}
+.empty{color:var(--mute);display:none}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Your top 20 commands</h1>
+  <p>Picked for your work: stock research for the Roth IRA, property comps and county records, spreadsheets, and keeping an eye on agents and token spend. In the Claude chat, type <b>/</b> plus the first few letters of a command, then pick it from the menu.</p>
+</div></header>
+
+<div class="tools band"><div class="wrap">
+  <input id="q" type="search" placeholder="Search: comps, cost, stock, spreadsheet…" aria-label="Search commands" autocomplete="off">
+  <div class="row" id="chips"></div>
+</div></div>
+
+<main class="band"><div class="wrap">
+  <div id="list"></div>
+  <p class="empty" id="empty">No command matches. Try another word, or clear the search.</p>
+  <div class="tip"><b>Can't remember a command?</b> You don't have to. Ask in plain words, like "run my weekly stock report" or "how much have I spent today", and Claude picks the right one. Anything marked with ★ goes to the top of the list on this device.</div>
+</div></main>
+
+<script>
+{
+const cats = [
+  {id:'invest', name:'Investing', color:'var(--teal)', sub:'Research stocks for the Roth IRA and track how your picks are doing.'},
+  {id:'property', name:'Property & research', color:'var(--red)', sub:'Comps, county tax records, spreadsheets and paperwork.'},
+  {id:'monitor', name:'Agents & cost', color:'var(--sun)', sub:'Watch running agents, spot stuck loops and see your token spend.'},
+  {id:'day', name:'Daily routine', color:'var(--blue)', sub:'Plan the day, keep tasks current and start fresh.'}
+];
+const cmds = [
+  {c:'invest', cmd:'/trader', when:'A full report on one stock: price, news, analyst views, a score, likely price ranges and odds of hitting your goal.', ex:'/trader NVDA'},
+  {c:'invest', cmd:'/trader compare', when:'Two or more stocks side by side, before you choose where the next $250 goes.', ex:'/trader compare NVDA AVGO'},
+  {c:'invest', cmd:'/trader day', when:'Short-term levels for today: where it might find support or meet resistance.', ex:'/trader day PLTR'},
+  {c:'invest', cmd:'/weekly-stock-research-report', when:'This week\'s digest of analyst top picks, with risk, volatility and sector overlap. Emailed to you.', ex:'/weekly-stock-research-report'},
+  {c:'invest', cmd:'/active-sleeve-tracker', when:'Log a pick or a buy and see your win rate against the S&P 500 and the Dow.', ex:'/active-sleeve-tracker how am I doing vs the market?'},
+  {c:'property', cmd:'/deep-research', when:'A sourced report from many websites, such as a market study, recent sales or a county\'s rules.', ex:'/deep-research recent sales of 3-bed homes near my subject property'},
+  {c:'property', cmd:'/xlsx', when:'Build or clean a spreadsheet: a comps grid, a deal analysis or a list of records.', ex:'/xlsx make a comps sheet with price per square foot'},
+  {c:'property', cmd:'/pdf', when:'Read, split, merge or fill PDFs, such as tax bills, deeds or appraisal reports.', ex:'/pdf pull the assessed values out of this tax bill'},
+  {c:'property', cmd:'/docs', when:'A document to share or sign: an offer summary, a property memo or a letter. Exports to Word or PDF.', ex:'/docs one-page memo on the Elm Street deal'},
+  {c:'property', cmd:'/loop', when:'Repeat a job on a timer, like rechecking listings or records every hour.', ex:'/loop 1h check for new county record filings'},
+  {c:'monitor', cmd:'/cockpit', when:'Opens the agent dashboard. On your phone it posts the same dashboard as text in the chat.', ex:'/cockpit'},
+  {c:'monitor', cmd:'/cockpit status', when:'Quick text check: what each agent is doing, cost per minute and any stuck loops.', ex:'/cockpit status'},
+  {c:'monitor', cmd:'/cockpit reset', when:'Clears Cockpit\'s history and dismissed alerts when you start a new batch of work.', ex:'/cockpit reset'},
+  {c:'monitor', cmd:'/cost', when:'What this session has cost so far.', ex:'/cost'},
+  {c:'monitor', cmd:'/context', when:'How full the conversation\'s memory is. When it\'s nearly full, Claude gets slower and pricier.', ex:'/context'},
+  {c:'monitor', cmd:'/compact', when:'Shrinks a long conversation to a summary so you can keep going for less.', ex:'/compact keep the comps and the open questions'},
+  {c:'day', cmd:'/morning', when:'Your morning brief: today\'s schedule, email and tasks on one page. It can also run every weekday.', ex:'/morning'},
+  {c:'day', cmd:'/productivity:update', when:'Syncs your task list and catches to-dos buried in chat and email.', ex:'/productivity:update'},
+  {c:'day', cmd:'/productivity:start', when:'One-time setup: teaches Claude your shorthand, nicknames and projects.', ex:'/productivity:start'},
+  {c:'day', cmd:'/clear', when:'Starts a fresh conversation between unrelated jobs, so old details don\'t cost tokens.', ex:'/clear'}
+];
+cmds.forEach((x,i)=>x.n=i+1);
+
+const KEY='cmd-deck-stars';
+let stars=[];
+try{stars=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+let on='all';
+
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const chipsEl=document.getElementById('chips'), list=document.getElementById('list'), q=document.getElementById('q'), empty=document.getElementById('empty');
+
+chipsEl.innerHTML=[{id:'all',name:'All 20',color:''},{id:'star',name:'★ Starred',color:''},...cats]
+  .map(c=>`<button class="chip" id="chip-${c.id}" data-c="${c.id}" aria-pressed="${c.id===on}">${c.color?`<i style="background:${c.color}"></i>`:''}${esc(c.name)}</button>`).join('');
+
+function card(x){
+  const s=stars.includes(x.cmd);
+  return `<article class="card">
+    <div class="top"><div><div class="num">#${x.n}</div><div class="cmd">${esc(x.cmd)}</div></div>
+    <button class="star" data-star="${esc(x.cmd)}" aria-pressed="${s}" aria-label="Star ${esc(x.cmd)}">${s?'★':'☆'}</button></div>
+    <p class="when">${esc(x.when)}</p>
+    <div class="ex"><code>${esc(x.ex)}</code><button class="copy" data-copy="${esc(x.ex)}">Copy</button></div>
+  </article>`;
+}
+
+function draw(){
+  const t=q.value.trim().toLowerCase();
+  const hit=x=>(!t||(x.cmd+' '+x.when+' '+x.ex+' '+cats.find(c=>c.id===x.c).name).toLowerCase().includes(t))
+    &&(on==='all'||(on==='star'?stars.includes(x.cmd):x.c===on));
+  const sorted=[...cmds].sort((a,b)=>(stars.includes(b.cmd)-stars.includes(a.cmd))||a.n-b.n);
+  let html='', count=0;
+  const starred=sorted.filter(x=>stars.includes(x.cmd)&&hit(x));
+  if(starred.length&&on!=='star'){html+=`<section><h2><i style="background:var(--sun)"></i>Starred</h2><p class="sub">Your favourites, on this device.</p><div class="grid">${starred.map(card).join('')}</div></section>`}
+  if(on==='star'){count=starred.length;html+=starred.length?`<section><div class="grid">${starred.map(card).join('')}</div></section>`:''}
+  else for(const c of cats){
+    const xs=sorted.filter(x=>x.c===c.id&&hit(x)&&!stars.includes(x.cmd));
+    count+=xs.length;
+    if(xs.length)html+=`<section><h2><i style="background:${c.color}"></i>${esc(c.name)}</h2><p class="sub">${esc(c.sub)}</p><div class="grid">${xs.map(card).join('')}</div></section>`;
+  }
+  count+=on!=='star'?starred.length:0;
+  list.innerHTML=html;
+  empty.style.display=count?'none':'block';
+  if(on==='star'&&!count){empty.textContent='Nothing starred yet. Tap ☆ on a command to keep it at the top.'}
+  else empty.textContent='No command matches. Try another word, or clear the search.';
+}
+
+chipsEl.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  on=b.dataset.c;
+  chipsEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  draw();
+});
+q.addEventListener('input',draw);
+list.addEventListener('click',async e=>{
+  const s=e.target.closest('[data-star]');
+  if(s){const k=s.dataset.star;stars=stars.includes(k)?stars.filter(x=>x!==k):[...stars,k];try{localStorage.setItem(KEY,JSON.stringify(stars))}catch(err){}draw();return}
+  const c=e.target.closest('[data-copy]');
+  if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copied'}catch(err){c.textContent='Select it'}setTimeout(()=>c.textContent='Copy',1500)}
+});
+draw();
+}
+</script>
+</body>
+</html>
