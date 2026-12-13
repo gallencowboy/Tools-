@@ -1,0 +1,7 @@
+{
+  "name": "cockpit",
+  "version": "0.1.0",
+  "description": "Multi-agent & usage monitor: a live pane of every subagent's progress, stuck-loop alerts and token/cost burn.",
+  "types": "./types/index.d.ts",
+  "license": "MIT"
+}
