@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Business command deck</title>
-<meta name="claude:search" content="A cheat sheet of the twenty most useful Claude Code slash commands for an investing and property-research business, grouped by job. Each card shows the command, when to use it and a ready example with a Copy button; a search box and category chips filter the list, and favourites can be starred. Navy reference card style, like a pocket quick-reference or command palette.">
+<title>Real estate command deck</title>
+<meta name="claude:search" content="A cheat sheet of the twenty most useful Claude Code slash commands for a real estate business, grouped by job. Each card shows the command, when to use it and a ready example with a Copy button; a search box and category chips filter the list, and favourites can be starred. Navy reference card style, like a pocket quick-reference or command palette.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&family=Red+Hat+Mono:wght@500&display=swap">
 <style>
@@ -49,50 +49,50 @@ h2 i{width:14px;height:14px;border-radius:3px;flex:none}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Your top 20 commands</h1>
-  <p>Picked for your work: stock research for the Roth IRA, property comps and county records, spreadsheets, and keeping an eye on agents and token spend. In the Claude chat, type <b>/</b> plus the first few letters of a command, then pick it from the menu.</p>
+  <h1>Your top 20 real estate commands</h1>
+  <p>Picked for your real estate work: comps and market research, county records and paperwork, and keeping an eye on agents and token spend. In the Claude chat, type <b>/</b> plus the first few letters of a command, then pick it from the menu.</p>
 </div></header>
 
 <div class="tools band"><div class="wrap">
-  <input id="q" type="search" placeholder="Search: comps, cost, stock, spreadsheet…" aria-label="Search commands" autocomplete="off">
+  <input id="q" type="search" placeholder="Search: comps, tax bill, deck, cost…" aria-label="Search commands" autocomplete="off">
   <div class="row" id="chips"></div>
 </div></div>
 
 <main class="band"><div class="wrap">
   <div id="list"></div>
   <p class="empty" id="empty">No command matches. Try another word, or clear the search.</p>
-  <div class="tip"><b>Can't remember a command?</b> You don't have to. Ask in plain words, like "run my weekly stock report" or "how much have I spent today", and Claude picks the right one. Anything marked with ★ goes to the top of the list on this device.</div>
+  <div class="tip"><b>Can't remember a command?</b> You don't have to. Ask in plain words, like "pull comps for 412 Elm Street" or "how much have I spent today", and Claude picks the right one. Anything marked with ★ goes to the top of the list on this device.</div>
 </div></main>
 
 <script>
 {
 const cats = [
-  {id:'invest', name:'Investing', color:'var(--teal)', sub:'Research stocks for the Roth IRA and track how your picks are doing.'},
-  {id:'property', name:'Property & research', color:'var(--red)', sub:'Comps, county tax records, spreadsheets and paperwork.'},
-  {id:'monitor', name:'Agents & cost', color:'var(--sun)', sub:'Watch running agents, spot stuck loops and see your token spend.'},
-  {id:'day', name:'Daily routine', color:'var(--blue)', sub:'Plan the day, keep tasks current and start fresh.'}
+  {id:'comps', name:'Comps & market', color:'var(--teal)', sub:'Find sales, build comps grids and chart the market.'},
+  {id:'records', name:'Records & paperwork', color:'var(--red)', sub:'County tax records, deeds, offers and deal packages.'},
+  {id:'monitor', name:'Agents & cost', color:'var(--sun)', sub:'Watch agents pulling records and comps, spot stuck loops and see your token spend.'},
+  {id:'day', name:'Daily routine', color:'var(--blue)', sub:'Plan the day, remember your deals and start fresh.'}
 ];
 const cmds = [
-  {c:'invest', cmd:'/trader', when:'A full report on one stock: price, news, analyst views, a score, likely price ranges and odds of hitting your goal.', ex:'/trader NVDA'},
-  {c:'invest', cmd:'/trader compare', when:'Two or more stocks side by side, before you choose where the next $250 goes.', ex:'/trader compare NVDA AVGO'},
-  {c:'invest', cmd:'/trader day', when:'Short-term levels for today: where it might find support or meet resistance.', ex:'/trader day PLTR'},
-  {c:'invest', cmd:'/weekly-stock-research-report', when:'This week\'s digest of analyst top picks, with risk, volatility and sector overlap. Emailed to you.', ex:'/weekly-stock-research-report'},
-  {c:'invest', cmd:'/active-sleeve-tracker', when:'Log a pick or a buy and see your win rate against the S&P 500 and the Dow.', ex:'/active-sleeve-tracker how am I doing vs the market?'},
-  {c:'property', cmd:'/deep-research', when:'A sourced report from many websites, such as a market study, recent sales or a county\'s rules.', ex:'/deep-research recent sales of 3-bed homes near my subject property'},
-  {c:'property', cmd:'/xlsx', when:'Build or clean a spreadsheet: a comps grid, a deal analysis or a list of records.', ex:'/xlsx make a comps sheet with price per square foot'},
-  {c:'property', cmd:'/pdf', when:'Read, split, merge or fill PDFs, such as tax bills, deeds or appraisal reports.', ex:'/pdf pull the assessed values out of this tax bill'},
-  {c:'property', cmd:'/docs', when:'A document to share or sign: an offer summary, a property memo or a letter. Exports to Word or PDF.', ex:'/docs one-page memo on the Elm Street deal'},
-  {c:'property', cmd:'/loop', when:'Repeat a job on a timer, like rechecking listings or records every hour.', ex:'/loop 1h check for new county record filings'},
+  {c:'comps', cmd:'/deep-research', when:'A sourced report from many websites: recent sales, rent levels, days on market or a neighbourhood study.', ex:'/deep-research recent sales of 3-bed homes near my subject property'},
+  {c:'comps', cmd:'/xlsx', when:'Build or clean an Excel sheet: a comps grid with adjustments, a deal analysis or a rent roll.', ex:'/xlsx make a comps sheet with price per square foot and adjustments'},
+  {c:'comps', cmd:'/google-workspace', when:'Create or update a Google Sheet or Doc in your Drive, like a shared comps tracker.', ex:'/google-workspace add this week\'s sales to my comps Google Sheet'},
+  {c:'comps', cmd:'/dataviz', when:'Turn sales data into charts: price per square foot over time, or a subject property against its comps.', ex:'/dataviz chart price per square foot for these comps'},
+  {c:'comps', cmd:'/loop', when:'Repeat a job on a timer, like checking for new listings, sales or county filings every hour.', ex:'/loop 1h check for new county record filings'},
+  {c:'records', cmd:'/pdf', when:'Read, split, merge or fill PDFs: tax bills, deeds, title reports and appraisals.', ex:'/pdf pull the owner, parcel number and assessed value from this tax bill'},
+  {c:'records', cmd:'/docx', when:'Write or edit a Word file, with tracked changes when you want them: letters, addenda, lease drafts.', ex:'/docx letter to the owner of 412 Elm Street about selling'},
+  {c:'records', cmd:'/docs', when:'A document to share or comment on: a property memo, an offer summary or a due-diligence checklist.', ex:'/docs due-diligence checklist for the Elm Street deal'},
+  {c:'records', cmd:'/pptx', when:'A slide deck for a lender, partner or seller: a deal package or listing presentation.', ex:'/pptx 8-slide deal package for the Elm Street flip'},
   {c:'monitor', cmd:'/cockpit', when:'Opens the agent dashboard. On your phone it posts the same dashboard as text in the chat.', ex:'/cockpit'},
-  {c:'monitor', cmd:'/cockpit status', when:'Quick text check: what each agent is doing, cost per minute and any stuck loops.', ex:'/cockpit status'},
-  {c:'monitor', cmd:'/cockpit reset', when:'Clears Cockpit\'s history and dismissed alerts when you start a new batch of work.', ex:'/cockpit reset'},
+  {c:'monitor', cmd:'/cockpit status', when:'Quick text check while agents scrape comps or pull records: what each is doing, cost per minute and any stuck loops.', ex:'/cockpit status'},
+  {c:'monitor', cmd:'/cockpit reset', when:'Clears Cockpit\'s history and dismissed alerts before a new batch of properties.', ex:'/cockpit reset'},
   {c:'monitor', cmd:'/cost', when:'What this session has cost so far.', ex:'/cost'},
   {c:'monitor', cmd:'/context', when:'How full the conversation\'s memory is. When it\'s nearly full, Claude gets slower and pricier.', ex:'/context'},
   {c:'monitor', cmd:'/compact', when:'Shrinks a long conversation to a summary so you can keep going for less.', ex:'/compact keep the comps and the open questions'},
-  {c:'day', cmd:'/morning', when:'Your morning brief: today\'s schedule, email and tasks on one page. It can also run every weekday.', ex:'/morning'},
-  {c:'day', cmd:'/productivity:update', when:'Syncs your task list and catches to-dos buried in chat and email.', ex:'/productivity:update'},
-  {c:'day', cmd:'/productivity:start', when:'One-time setup: teaches Claude your shorthand, nicknames and projects.', ex:'/productivity:start'},
-  {c:'day', cmd:'/clear', when:'Starts a fresh conversation between unrelated jobs, so old details don\'t cost tokens.', ex:'/clear'}
+  {c:'day', cmd:'/morning', when:'Your morning brief: showings, closings, email and tasks on one page. It can also run every weekday.', ex:'/morning'},
+  {c:'day', cmd:'/productivity:update', when:'Syncs your task list and catches to-dos buried in chat and email, like a seller waiting on a call back.', ex:'/productivity:update'},
+  {c:'day', cmd:'/productivity:memory-management', when:'Teaches Claude your properties, clients, lenders and shorthand so you don\'t repeat yourself.', ex:'/productivity:memory-management remember "Elm" means 412 Elm Street'},
+  {c:'day', cmd:'/skill-creator', when:'Turn a routine you repeat, like your comps process, into a command of your own.', ex:'/skill-creator make a /comps command from how I pull comps'},
+  {c:'day', cmd:'/clear', when:'Starts a fresh conversation between properties, so old details don\'t cost tokens.', ex:'/clear'}
 ];
 cmds.forEach((x,i)=>x.n=i+1);
 
