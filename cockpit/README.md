@@ -15,7 +15,8 @@ A Claude Code mod that adds a live **Cockpit** pane beside the chat for multi-ag
 
 ## Commands
 
-- `/cockpit` opens the pane.
+- `/cockpit` opens the pane. On the mobile app, which shows no side panes, it prints the dashboard as a text snapshot in the chat instead.
+- `/cockpit status` prints that text snapshot on any surface.
 - `/cockpit reset` clears call history and dismissed alerts.
 
 You can tune the thresholds at the top of `hooks/register.tsx`.

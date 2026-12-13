@@ -120,6 +120,43 @@ const toView = (a: AgentInfo, trail: Trail | undefined, now: number): AgentView 
 // Module-local (reset on reload, which is fine): what we already toasted.
 const toasted = new Set<string>()
 let lastOut: { at: number; out: number; usd: number } | undefined
+let refresh: (() => Promise<void>) | undefined
+
+/** The dashboard as plain text, for surfaces that draw no pane (the mobile app). */
+const report = (list: AgentView[], sum: Summary | null, trailMap: Record<string, Trail>, mutedIds: string[]): string => {
+  if (!sum) return 'Cockpit: no reading yet. Try again in a few seconds.'
+  const now = sum.updatedAt
+  const lines: string[] = []
+  lines.push('**Cockpit**')
+  lines.push(
+    `Burn: session ${fmtUsd(sum.usd)} · ${fmtUsd(sum.usdPerMin)}/min · ${fmtTok(sum.outPerMin)} out-tok/min` +
+      (sum.ctxPct !== undefined ? ` · main ctx ${Math.round(sum.ctxPct)}%` : ''),
+  )
+  for (const r of sum.rateLimits) lines.push(`${r.kind}: ${Math.round(r.pct)}% used`)
+  const alerts = list.filter(v => v.alert && !mutedIds.includes(v.id))
+  if (alerts.length) {
+    lines.push('', `⚠ ${alerts.length} possible stuck loop${alerts.length === 1 ? '' : 's'}:`)
+    for (const v of alerts) lines.push(`- ${v.name}: ${v.alert}`)
+  }
+  const subs = list.filter(v => v.id !== MAIN)
+  lines.push('', `Agents: ${sum.running} running · ${subs.length} total`)
+  if (!subs.length) lines.push('No subagents yet.')
+  for (const v of [...list].sort((a, b) => Number(isLive(b.status)) - Number(isLive(a.status)))) {
+    const t = trailMap[v.id]
+    const live = isLive(v.status)
+    lines.push(
+      `- ${GLYPH[v.status] ?? '·'} ${v.name}` +
+        (v.id === MAIN ? '' : ` (${v.status}, ${fmtAge((live ? now : v.endTime ?? now) - v.startTime)})`) +
+        ` — ${fmtTok(v.tokens)} tok` +
+        (v.ctxPct !== undefined ? ` (${Math.round(v.ctxPct)}%)` : '') +
+        (v.burn > 0 ? `, +${fmtTok(v.burn)}/min` : '') +
+        (v.usd !== undefined ? `, ${fmtUsd(v.usd)}` : '') +
+        (t ? `, ${t.calls} calls${t.errors ? `/${t.errors} err` : ''}` : ''),
+    )
+    if (v.label && v.label !== v.name) lines.push(`  ${v.label.split('\n')[0]?.slice(0, 120)}`)
+  }
+  return lines.join('\n')
+}
 
 // ---------- the mod ----------
 
@@ -204,6 +241,7 @@ export const register: Register = on => {
       )
     }
 
+    refresh = tick
     void tick().catch(() => {})
     $.clock.every(TICK_MS, () => {
       void tick().catch(() => {})
@@ -219,8 +257,13 @@ export const register: Register = on => {
       toasted.clear()
       return { text: 'Cockpit history cleared.' }
     }
-    await $.ui.open({ id: PANE, title: 'Cockpit' })
-    return { text: 'Cockpit pane opened.' }
+    const text = async () => (await refresh?.().catch(() => {}),
+      report(await read($, agents), await read($, summary), await read($, trails), await read($, muted)))
+    if (e.args.trim() === 'status') return { text: await text() }
+    const opened = await $.ui.open({ id: PANE, title: 'Cockpit' })
+    if (opened.isPlaced) return { text: 'Cockpit pane opened. (`/cockpit status` prints it as text.)' }
+    // No pane here (the mobile app, or no surface): print the dashboard instead.
+    return { text: await text() }
   })
 
   // Record every tool call per loop, for the stuck-loop detector.

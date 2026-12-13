@@ -1,3 +1,4 @@
+import type { AgentInfo } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
 const PANE = {
@@ -14,7 +15,7 @@ const PANE = {
   },
 } as const
 
-const AGENT = {
+const AGENT: AgentInfo = {
   id: 'a1',
   description: 'Pull county tax records',
   type: 'general-purpose',
@@ -59,4 +60,24 @@ test('flags a subagent repeating the same call and shows its burn', async ($, on
   const row = await ui.find({ type: 'Text', text: /40\.0k tok \(20%\)/ })
   expect(row?.text).toContain('$0.42')
   await ui.unmount()
+})
+
+test('on a phone (no pane placed) /cockpit prints the dashboard as text', async ($, on) => {
+  on('command.register', () => ({ value: { command: 'cockpit' } }))
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'mobile' } }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('ui.status', () => ({ value: undefined }))
+  on('clock.now', () => ({ value: 61_000 }))
+  on('clock.every', () => ({ value: undefined }))
+  on('agent.list', () => ({ value: [AGENT] }))
+  on('session.usage', () => ({
+    value: { startedAt: 1_000, context: { tokens: 5_000, window: 200_000, percent: 2.5 }, rateLimits: [], cost: { usd: 1.23 } },
+  }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.run', () => ({ text: '' }))
+
+  await $.session.start({ cwd: '/', surface: 'mobile', isInteractive: true })
+  const out = await $.command.run({ command: 'cockpit', args: '' } as never)
+  expect(out.text).toContain('Pull county tax records')
+  expect(out.text).toContain('$1.23')
 })
